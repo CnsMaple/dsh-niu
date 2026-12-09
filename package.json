@@ -1,0 +1,29 @@
+{
+  "name": "dsh-niu",
+  "version": "0.5.0",
+  "description": "Niubash-only DSH bundle: niu shell executor plus a self-describing niu-bash tool",
+  "license": "MIT",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": { "default": "./lib/index.js" },
+    "./executor": { "default": "./lib/executor.js" },
+    "./niu-bash": { "default": "./lib/niu-bash.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["lib", "cordis.patch.yml", "README.md", "policy.json"],
+  "engines": { "node": ">=22.19.0" },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-pwsh-sandbox": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-shell": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-jobs": "0.2.3-alpha.4"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-tools": { "optional": true },
+    "@deepseek-ai/dsh-pwsh-sandbox": { "optional": true },
+    "@deepseek-ai/dsh-shell": { "optional": true },
+    "@deepseek-ai/dsh-jobs": { "optional": true }
+  }
+}

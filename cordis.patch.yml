@@ -1,0 +1,25 @@
+- id: bash-sandbox
+  disabled: true
+- id: pwsh-sandbox
+  disabled: true
+- id: tool-pwsh
+  disabled: true
+- id: tool-bash
+  disabled: true
+- id: tool-jobs
+  disabled: false
+- insert:
+    - id: niu-executor
+      name: './lib/executor.js'
+      config:
+        niuArgs: ['-c']
+        sandbox: false
+        enforceToolchain: true
+        policyPath: './policy.json'
+- insert:
+    - id: niu-bash-tool
+      name: './lib/niu-bash.js'
+      config:
+        enableRunInBackground: true
+        outputLimitBytes: 64000
+        allowParallel: false
