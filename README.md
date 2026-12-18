@@ -1,5 +1,7 @@
 # dsh-niu
 
+> Maintaining this bundle? Read [AGENTS.md](AGENTS.md) first (reload loop, traps, latency numbers).
+
 A Niubash-only DeepSeek Harness bundle. Unlike the earlier `ctx.shell`-only version, this bundle now registers a **self-describing model tool named `niu-bash`** and removes system-prompt injection entirely.
 
 ## What changes
@@ -23,6 +25,7 @@ The model-facing tool is `niu-bash`; built-in `bash` and `pwsh` tools are disabl
 | `skill/niubash/` | The niubash skill bundle (SKILL.md + references) from `niu skill install`. |
 | `policy.json` | Editable pnpm / uv / Conventional Commits rules and messages. |
 | `README.md` | This document. |
+| `AGENTS.md` | Agent-facing maintenance notes: reload loop, dependency-resolution traps, measured latency. |
 
 ## Executor configuration
 
@@ -91,4 +94,4 @@ Repository: https://github.com/CnsMaple/dsh-niu
 
 ## Version
 
-Bundle `0.5.1`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.
+Bundle `0.6.0`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.
