@@ -89,4 +89,4 @@ Repository: https://github.com/CnsMaple/dsh-niu
 
 ## Version
 
-Bundle `0.5.0`; target Niubash uses the installed `niu.exe`.
+Bundle `0.5.1`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.
