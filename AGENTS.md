@@ -23,7 +23,7 @@
 2. 只改 `lib/*.js` → `plugin_manager({ action: 'set_plugin', target: 'include:<id>', enabled: true })` 重新 import。返回 `changed:false` 时先 `enabled:false` 再 `enabled:true`。
 3. 改 `cordis.patch.yml`（加/删 row）→ `plugin_manager({ action: 'set_bundle', target: 'dsh-niu', enabled: true })`，新 row 才会出现。
 4. 换过 shell provider 后，`include:permission` 可能停在 failed 并报 “does not confine (no sandboxMode)”。把它 `enabled:false → true` 一次即可恢复。
-5. 验收：`plugin_manager list_plugins` 里四个 niu entry 的 `fiberPhase === 'active'`、所有 enabled entry 无 failed；`run_code` 里 `await tools['niu-bash']({ description: 'smoke', command: 'echo ok; pwd; echo $BASH_VERSION' })` 得 `exitCode:0`、`cwd:D:\czy_temp`、`BASH=5.3.20(1)-release`，结果 `sandbox:{mode:'danger-full-access',denied:false,enforcement:'none'}`。
+5. 验收：`plugin_manager list_plugins` 里四个 niu entry 的 `fiberPhase === 'active'`、所有 enabled entry 无 failed；`run_code` 里 `await tools['niu-bash']({ description: 'smoke', command: 'echo ok; pwd; echo $BASH_VERSION' })` 得 `exitCode:0`、`cwd` 为当前会话工作区、`echo $BASH_VERSION` 为 Niubash 的 Bash 5.x，结果 `sandbox:{mode:'danger-full-access',denied:false}`。
 
 ## 坑（都踩过）
 
