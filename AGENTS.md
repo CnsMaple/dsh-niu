@@ -7,12 +7,13 @@
 - `cordis.patch.yml` 有 4 个 insert 行：`niu-executor`（`lib/executor.js`，`ctx.shell` 的 provider）、`niu-bash-tool`（`lib/niu-bash.js`，模型工具 `niu-bash`）、`niu-skill`（`lib/niu-skill.js`，内嵌 `niubash` skill）、`niu-tool-restrict`（`lib/niu-tool-restrict.js`，按 agent 遮 `pwsh`/`bash`）。同 patch 还禁用 `bash-sandbox` / `pwsh-sandbox` / `tool-bash` / `tool-pwsh`，启用 `tool-jobs`。
 - `lib/executor.js`：`NiuExecutor extends SandboxPwshExecutor`；argv 是 `[niuPath, ...niuArgs, command]`（默认 `niu -c <command>`）；`enforceToolchain` 时 `checkPolicy` 读 `policy.json`。
 - `lib/policy.js`：`checkPolicy` / `loadRules`（纯函数，无 DSH 依赖，`node:test` 可直接测）。
+- `lib/shim.js`：`ensureShims(rules)` 写 `%LOCALAPPDATA%\dsh-niu\shim\` 的 PATH 垫片（npm/pip/python -m pip）和 `git-hooks/commit-msg`；`niu-bash` apply 时调一次，`dshEnv.PATH` 前置 shim、`GIT_CONFIG_*` 设 `core.hooksPath`。
 - `lib/niu-bash.js`：`defineTool` 的 `niu-bash`，`ctx.tools.register` 注册。前台 `ctx.shell.resolve → execute → result`；后台 `ctx.jobs.start({ kind: 'niu-bash' })`。`workdir` 省略时用 `ctx.workingDirectory.ensure(exec.agent, exec.signal)` 拿会话工作区。
 - `lib/niu-skill.js`：每次 activate 先跑 `niu skill install --target dir:<%LOCALAPPDATA%\dsh-niu\skill>`（`refreshSkillDir`），读取回的 `SKILL.md` frontmatter 并 `ctx.skills.register()`；`resourceBase` 指向取到的目录 —— **skill 内容跟已安装 niu 的版本走**，升级 niu 后重激活 `include:niu-skill` 就刷新。失败才回退仓库里的 `skill/niubash/` 快照。
 - `skill/niubash/`：快照兜底（niu 1.5.6），不要手改；正常路径用 niu 自己吐的 bundle。
 - `locale/en.json` + `locale/zh.json`、`icon.svg`：`meta.title` / `meta.description` 和图标，DSH 的 package-meta 不激活就通过 `./locale/*.json`、`./icon` 导出读取。改完要保留这些 exports 和 `files` 条目。
 - `policy.json`：每条命令重新 `readFileSync`，改完即生效，不用 reload。
-- `test/*.test.mjs`：`npm test`（10 条，node --test）：`plugin.test.mjs` 覆 policy/skill/metadata，`niu-tool-restrict.test.mjs` 用假 ctx 覆 restrict/guard。改对应文件就重跑。
+- `test/*.test.mjs`：`npm test`（11 条，node --test）：`plugin.test.mjs` 覆 policy/skill/metadata，`niu-tool-restrict.test.mjs` 用假 ctx 覆 restrict/guard。改对应文件就重跑。
 
 装好后 desktop profile 有四个 entry：`include:niu-executor`、`include:niu-bash-tool`、`include:niu-skill`、`include:niu-tool-restrict`。
 
@@ -35,7 +36,7 @@
 - **`get program()`** 返回 `{ dialect: 'bash', executable: this.niuOptions.exe }`，能力声明才是 bash/niu。
 - **`lib/index.js` 是 barrel**；bundle 加载只看 `cordis.patch.yml` 的 row，不会 import 包根。
 - **ptc agent preset 自带 tool-pwsh**：`@deepseek-ai/dsh-sdk-preset` 的 `ptc.patch.yml` 在 `preset-ptc.config.plugins` 里塞了 `@deepseek-ai/dsh-tool-pwsh`（win32 启用）和一个 win32 禁用的 tool-bash。这是 preset 嵌套的 row，顶层 cordis.patch 的 `- id: tool-pwsh disabled:true` 管不到；新会话（agentPreset: ptc）的 tool list 就同时出现 `pwsh` 和 `niu-bash`。照抄 fastsh 的解法：`lib/niu-tool-restrict.js` 遍历 `ctx.agents.list()`，并对 `agent/created` / `agent/disposed` 事件 `agent.ctx.tools.restrict({ deny: ['pwsh','bash'] })` 做 mask；再用 `ctx.tools.guard`（name==='pwsh'||'bash' → 一句提示）兜底。验过：`Object.keys(tools)` 里没有 pwsh/bash 了。
-- **`checkPolicy` 是启发式**：除了按 `; | && || 换行` 拆段，还会递归看 `bash -c '...'`、`$(...)`、反引号里的文本（depth ≤ 3）；但不是完整 parser，仍可绕过。
+- **`checkPolicy` 只是文本先检，运行时另有硬拦**：文本层按 `; | && || 换行` 拆段，并递归看 `bash -c '...'`、`$(...)`、反引号（depth ≤ 3）；变量/间接引用仍可能骗过文本。`lib/shim.js` 的 PATH 垫片（`dshEnv.PATH` 前置）拦 npm/pip/python -m pip 的实际执行，`GIT_CONFIG_*` core.hooksPath 的 commit-msg hook 拦 `git commit`（连 `-F` 也拦）；正常命令不受影响（只是 PATH 多查一个目录）。
 
 ## 待办 / 缺口
 

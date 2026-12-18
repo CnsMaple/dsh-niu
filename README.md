@@ -22,6 +22,7 @@ The model-facing tool is `niu-bash`; built-in `bash` and `pwsh` tools are disabl
 | `cordis.patch.yml` | Disables first-party shell tools/providers, inserts the executor and custom tool. |
 | `lib/executor.js` | `ctx.shell` provider that executes `niu -c <command>`; wraps the inherited `sandboxMode`-based Config with its niu options. |
 | `lib/policy.js` | `checkPolicy` / `loadRules` (pure, node:test-able): npm→pnpm, pip→uv, Conventional Commits. |
+| `lib/shim.js` | Runtime enforcement: PATH shims (`%LOCALAPPDATA%\dsh-niu\shim\npm|pip|python`) via `dshEnv.PATH`, and a `commit-msg` hook via `GIT_CONFIG_* core.hooksPath`. |
 | `lib/niu-bash.js` | Registered `niu-bash` tool with schema, description, foreground/background execution. |
 | `lib/niu-skill.js` | Refreshes the skill from the installed niu (`niu skill install` → `%LOCALAPPDATA%\dsh-niu\skill`) and registers it via `ctx.skills.register()`; falls back to `skill/niubash/`. |
 | `lib/niu-tool-restrict.js` | Masks the preset's nested `pwsh`/`bash` tools per agent (`agent.ctx.tools.restrict`) and adds a `ctx.tools.guard` backstop. |
@@ -88,6 +89,8 @@ When `run_in_background: true`, the tool starts a `ctx.jobs` job of kind `niu-ba
 
 Set `enforceToolchain: false` on the executor row to disable all three checks without deleting the file.
 
+The text check (`checkPolicy`) is only the fast pre-check. For bypasses through variable indirection, `lib/shim.js` adds runtime enforcement: PATH shims for `npm`/`pip`/`python -m pip` (prepended to `dshEnv.PATH`) and a `commit-msg` hook via `GIT_CONFIG_*` `core.hooksPath` (also catches `git commit -F`, which the text parser skips). Normal commands are unaffected (one extra PATH directory lookup only).
+
 ## Skill
 
 The bundle pulls the `niubash` skill from the installed niu at activation: the `niu-skill` row runs `niu skill install --target dir:<%LOCALAPPDATA%>/dsh-niu/skill`, reads the refreshed `SKILL.md` + `references/` from there, and registers it with `ctx.skills.register()` (that directory is `resourceBase`, so relative references resolve). The skill follows the niu version — after upgrading niu, reload `include:niu-skill`. If the niu call fails, it falls back to the `skill/niubash/` snapshot. The tool description tells the model to load the `niubash` skill for details. No system prompt section is registered by this bundle.
@@ -100,4 +103,4 @@ Repository: https://github.com/CnsMaple/dsh-niu
 
 ## Version
 
-Bundle `0.6.5`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.
+Bundle `0.7.0`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.
