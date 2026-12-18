@@ -1,19 +1,43 @@
 {
   "name": "dsh-niu",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Niubash-only DSH bundle: niu shell executor plus a self-describing niu-bash tool",
   "license": "MIT",
   "type": "module",
   "main": "./lib/index.js",
   "exports": {
-    ".": { "default": "./lib/index.js" },
-    "./executor": { "default": "./lib/executor.js" },
-    "./niu-bash": { "default": "./lib/niu-bash.js" },
-    "./package.json": "./package.json"
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./executor": {
+      "default": "./lib/executor.js"
+    },
+    "./niu-bash": {
+      "default": "./lib/niu-bash.js"
+    },
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
   },
-  "files": ["lib", "skill", "cordis.patch.yml", "README.md", "policy.json"],
-  "engines": { "node": ">=22.19.0", "dsh": "^0.3.0-rc.4" },
-  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "files": [
+    "lib",
+    "skill",
+    "locale",
+    "cordis.patch.yml",
+    "README.md",
+    "AGENTS.md",
+    "policy.json",
+    "icon.svg"
+  ],
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": "^0.3.0-rc.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
   "peerDependencies": {
     "@deepseek-ai/dsh-tools": "0.3.0-rc.4",
     "@deepseek-ai/dsh-pwsh-sandbox": "0.3.0-rc.4",
@@ -21,9 +45,20 @@
     "@deepseek-ai/dsh-jobs": "0.3.0-rc.4"
   },
   "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-tools": { "optional": true },
-    "@deepseek-ai/dsh-pwsh-sandbox": { "optional": true },
-    "@deepseek-ai/dsh-shell": { "optional": true },
-    "@deepseek-ai/dsh-jobs": { "optional": true }
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-pwsh-sandbox": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-shell": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-jobs": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "test": "node --test test/plugin.test.mjs"
   }
 }

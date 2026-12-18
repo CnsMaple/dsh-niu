@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Niubash shell",
+    "description": "用 Niubash（`niu -c <command>`，Windows 原生 GNU Bash 兼容引擎）执行 shell 命令：注册 `niu-bash` 工具（支持前台与后台 job）并内嵌 `niubash` skill，同时禁用内置 bash 和 pwsh 工具。停用后恢复内置 shell 工具。"
+  }
+}

@@ -11,6 +11,7 @@ A Niubash-only DeepSeek Harness bundle. Unlike the earlier `ctx.shell`-only vers
 - Inserts `niu-executor` as the single `ctx.shell` provider: every command runs as `niu -c <command>`.
 - Inserts `niu-bash` via `ctx.tools.register(defineTool(...))` with no `guidance` section.
 - Bundles niu's own `niubash` skill (the `niu skill install` bundle) under `skill/niubash/` and registers it at runtime via `ctx.skills.register()` (`niu-skill` row, injects `skills`).
+- Ships display metadata (`locale/en.json`, `locale/zh.json` → `meta.title` / `meta.description`) and `icon.svg` through the `./locale/*.json` and `./icon` exports.
 
 The model-facing tool is `niu-bash`; built-in `bash` and `pwsh` tools are disabled.
 
@@ -19,11 +20,15 @@ The model-facing tool is `niu-bash`; built-in `bash` and `pwsh` tools are disabl
 | File | Purpose |
 | --- | --- |
 | `cordis.patch.yml` | Disables first-party shell tools/providers, inserts the executor and custom tool. |
-| `lib/executor.js` | `ctx.shell` provider that executes `niu -c <command>`. |
+| `lib/executor.js` | `ctx.shell` provider that executes `niu -c <command>`; wraps the inherited `sandboxMode`-based Config with its niu options. |
+| `lib/policy.js` | `checkPolicy` / `loadRules` (pure, node:test-able): npm→pnpm, pip→uv, Conventional Commits. |
 | `lib/niu-bash.js` | Registered `niu-bash` tool with schema, description, foreground/background execution. |
 | `lib/niu-skill.js` | Registers the bundled `niubash` skill from `skill/niubash/SKILL.md` via `ctx.skills.register()`. |
 | `skill/niubash/` | The niubash skill bundle (SKILL.md + references) from `niu skill install`. |
 | `policy.json` | Editable pnpm / uv / Conventional Commits rules and messages. |
+| `locale/en.json`, `locale/zh.json` | `meta.title` / `meta.description` display metadata. |
+| `icon.svg` | Bundle icon (terminal glyph, 36×36 SVG). |
+| `test/plugin.test.mjs` | `npm test` — node:test suite for policy, skill parsing, metadata. |
 | `README.md` | This document. |
 | `AGENTS.md` | Agent-facing maintenance notes: reload loop, dependency-resolution traps, measured latency. |
 
@@ -94,4 +99,4 @@ Repository: https://github.com/CnsMaple/dsh-niu
 
 ## Version
 
-Bundle `0.6.0`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.
+Bundle `0.6.1`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.

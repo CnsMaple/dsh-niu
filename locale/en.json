@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Niubash shell",
+    "description": "Runs shell commands through Niubash (`niu -c <command>`), a native Windows Bash-compatible engine. Adds the `niu-bash` tool (foreground and background jobs) and registers the bundled `niubash` skill; disables the built-in bash and pwsh tools. Turning it off restores those built-in shell tools."
+  }
+}
