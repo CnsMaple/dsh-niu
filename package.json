@@ -1,6 +1,6 @@
 {
   "name": "dsh-niu",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Niubash-only DSH bundle: niu shell executor plus a self-describing niu-bash tool",
   "license": "MIT",
   "type": "module",
@@ -42,7 +42,8 @@
     "@deepseek-ai/dsh-tools": "0.3.0-rc.4",
     "@deepseek-ai/dsh-pwsh-sandbox": "0.3.0-rc.4",
     "@deepseek-ai/dsh-shell": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-jobs": "0.3.0-rc.4"
+    "@deepseek-ai/dsh-jobs": "0.3.0-rc.4",
+    "@deepseek-ai/schemastery": "3.20.1"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-tools": {
@@ -55,6 +56,9 @@
       "optional": true
     },
     "@deepseek-ai/dsh-jobs": {
+      "optional": true
+    },
+    "@deepseek-ai/schemastery": {
       "optional": true
     }
   },

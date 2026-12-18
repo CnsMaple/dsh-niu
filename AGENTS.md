@@ -26,11 +26,11 @@
 
 ## 坑（都踩过）
 
-- **依赖解析**：profile 安装的插件只能 import peerDependencies 里声明过的 `@deepseek-ai/dsh-*`。`@deepseek-ai/schemastery`、`@deepseek-ai/dsh-llm` 会 `ERR_MODULE_NOT_FOUND`。所以别 `import z` —— Config 用标准 schema 包一层：`SandboxPwshExecutor.Config['~standard'].validate` 的结果（含 volatile）再补我们的字段和默认，`static Config = Config`（见 `lib/executor.js` 的 `validateNiuConfig`）。也别 import `HarnessError`，普通 Error 即可。
+- **依赖解析**：profile 安装的插件要 import 一个包，得把它写进 `peerDependencies`（DSH 的 runtime resolver 按 profile 的声明放行）。现在 peers 有 `@deepseek-ai/dsh-tools`、`@deepseek-ai/dsh-pwsh-sandbox`、`@deepseek-ai/dsh-shell`、`@deepseek-ai/dsh-jobs`、`@deepseek-ai/schemastery`。没声明的 `@deepseek-ai/dsh-llm` 会 `ERR_MODULE_NOT_FOUND`（所以别 import HarnessError，普通 Error 即可）。新增 import 前先把它加进 peerDependencies。
 - **不许 override `sandboxMode`**：`SandboxPwshExecutor` 的 `get sandboxMode()` 返回 `this.mode`（来自 `ctx.sandboxPolicy.defaultMode`）。写回 undefined 会让 `@deepseek-ai/dsh-permission-presets` 在 activate 时抛 “the mounted bash executor does not confine (no sandboxMode)”。
 - **不要 override `confine`**（它是 base 的 TS private）。base 的 `confine` 用 `this.argv(spec)`，我们 override `argv`/`niuArgv` 就够了；`sandbox:true` 走 `super.execute`。
 - **注入了哪些服务**：`NiuExecutor.inject` 继承 `['subprocess','sandbox','sandboxPolicy']`——即使 `sandbox:false` 也要求它们在场。`niu-bash-tool` 是 `['tools','shell','jobs','workingDirectory']`，`niu-skill` 是 `['skills']`。
-- **配置 schema 是包装的**：`validateNiuConfig` 校验 `niuPath` (string) / `niuArgs` (string[]) / `sandbox` / `enforceToolchain` (boolean) / `policyPath` (string)，并补默认 `['-c']`/false/true/`'./policy.json'`。它不是 schemastery Schema（没有 `dict`），所以设置 UI 的字段列表/标签看不见这些新字段。
+- **配置 schema 是原生 schemastery**：`lib/executor.js` 的 `Config = z.object(...)` 逐字复刻 PwshLocalExecutor.Config 的 7 个字段（含 `.volatile()`/default），再加 5 个 niu 字段（`niuPath` string、`niuArgs` string[] 默认 `['-c']`、`sandbox` 默认 false、`enforceToolchain` 默认 true、`policyPath` 默认 `'./policy.json'`，都带 `.description(...)`）。`static Config = Config`；有 `dict`，`Config.listConfigs` 能看到字段列表/标签。
 - **`sandbox:false` 的路径**：`execute` 走 `this.executeArgv(spec, this.niuArgv(spec.command))`，结果固定 `sandbox:{mode:'danger-full-access', denied:false, enforcement:'none'}`（不再冒用 `policy.mode`）。
 - **`get program()`** 返回 `{ dialect: 'bash', executable: this.niuOptions.exe }`，能力声明才是 bash/niu。
 - **`lib/index.js` 是 barrel**；bundle 加载只看 `cordis.patch.yml` 的 row，不会 import 包根。

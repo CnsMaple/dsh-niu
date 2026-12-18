@@ -30,7 +30,7 @@ The model-facing tool is `niu-bash`; built-in `bash` and `pwsh` tools are disabl
 | `icon.svg` | Bundle icon (terminal glyph, 36×36 SVG). |
 | `test/plugin.test.mjs` | `npm test` — node:test suite for policy, skill parsing, metadata. |
 | `README.md` | This document. |
-| `AGENTS.md` | Agent-facing maintenance notes: reload loop, dependency-resolution traps, measured latency. |
+| `AGENTS.md` | Agent-facing maintenance notes: reload loop, dependency-resolution traps. |
 
 ## Executor configuration
 
@@ -44,7 +44,7 @@ Configured on the `niu-executor` row:
 | `enforceToolchain` | `true` | Enable policy checks before spawning. |
 | `policyPath` | `./policy.json` | Path to the rule file; absolute or relative to the bundle root. |
 
-The inherited first-party executor budgets (`timeoutMs`, `maxTimeoutMs`, `maxOutputBytes`, `maxSpillBytes`, `graceMs`) still apply.
+The inherited first-party executor budgets (`timeoutMs`, `maxTimeoutMs`, `maxOutputBytes`, `maxSpillBytes`, `graceMs`) still apply. All options are declared in the native Schemastery `Config` (with descriptions), so they appear in the Settings field list.
 
 ## `niu-bash` tool configuration
 
@@ -99,4 +99,4 @@ Repository: https://github.com/CnsMaple/dsh-niu
 
 ## Version
 
-Bundle `0.6.2`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.
+Bundle `0.6.3`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.
