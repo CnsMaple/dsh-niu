@@ -1,9 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkPolicy, loadRules, DEFAULT_RULES, gitCommitMessages } from '../lib/policy.js'
-import { parseFrontmatter } from '../lib/niu-skill.js'
+import { parseFrontmatter, refreshSkillDir } from '../lib/niu-skill.js'
 
 test('policy blocks npm and allows pnpm', () => {
   assert.match(checkPolicy('npm install left-pad', DEFAULT_RULES) ?? '', /pnpm/)
@@ -47,4 +48,14 @@ test('bundle metadata files exist and package.json exports them', () => {
   assert.ok(readFileSync(new URL('../icon.svg', import.meta.url), 'utf8').includes('<svg'))
   assert.ok(JSON.parse(readFileSync(new URL('../locale/en.json', import.meta.url), 'utf8')).meta.title)
   assert.ok(JSON.parse(readFileSync(new URL('../locale/zh.json', import.meta.url), 'utf8')).meta.description)
+})
+
+test('refreshSkillDir pulls the current niu bundle', () => {
+  const exe = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Niubash', 'niu.exe')
+  if (!existsSync(exe)) return
+  const dir = refreshSkillDir({ get: () => ({ niuOptions: { exe } }) })
+  const parsed = parseFrontmatter(readFileSync(join(dir, 'SKILL.md'), 'utf8'))
+  assert.equal(parsed.name, 'niubash')
+  assert.ok(existsSync(join(dir, 'references', 'quickref.md')))
+  assert.ok(dir.includes('dsh-niu'))
 })

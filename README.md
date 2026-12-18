@@ -10,7 +10,7 @@ A Niubash-only DeepSeek Harness bundle. Unlike the earlier `ctx.shell`-only vers
 - Enables `tool-jobs` so background tasks appear in DSH's job UI.
 - Inserts `niu-executor` as the single `ctx.shell` provider: every command runs as `niu -c <command>`.
 - Inserts `niu-bash` via `ctx.tools.register(defineTool(...))` with no `guidance` section.
-- Bundles niu's own `niubash` skill (the `niu skill install` bundle) under `skill/niubash/` and registers it at runtime via `ctx.skills.register()` (`niu-skill` row, injects `skills`).
+- Pulls niu's own `niubash` skill out of the installed niu at activation (`niu skill install --target dir:<LOCALAPPDATA>/dsh-niu/skill`) and registers it via `ctx.skills.register()` (`niu-skill` row, injects `skills`). It follows the niu version; `skill/niubash/` is only a fallback snapshot.
 - Ships display metadata (`locale/en.json`, `locale/zh.json` → `meta.title` / `meta.description`) and `icon.svg` through the `./locale/*.json` and `./icon` exports.
 
 The model-facing tool is `niu-bash`; built-in `bash` and `pwsh` tools are disabled.
@@ -23,8 +23,8 @@ The model-facing tool is `niu-bash`; built-in `bash` and `pwsh` tools are disabl
 | `lib/executor.js` | `ctx.shell` provider that executes `niu -c <command>`; wraps the inherited `sandboxMode`-based Config with its niu options. |
 | `lib/policy.js` | `checkPolicy` / `loadRules` (pure, node:test-able): npm→pnpm, pip→uv, Conventional Commits. |
 | `lib/niu-bash.js` | Registered `niu-bash` tool with schema, description, foreground/background execution. |
-| `lib/niu-skill.js` | Registers the bundled `niubash` skill from `skill/niubash/SKILL.md` via `ctx.skills.register()`. |
-| `skill/niubash/` | The niubash skill bundle (SKILL.md + references) from `niu skill install`. |
+| `lib/niu-skill.js` | Refreshes the skill from the installed niu (`niu skill install` → `%LOCALAPPDATA%\dsh-niu\skill`) and registers it via `ctx.skills.register()`; falls back to `skill/niubash/`. |
+| `skill/niubash/` | Fallback snapshot of the niubash skill (SKILL.md + references) from niu 1.5.6. |
 | `policy.json` | Editable pnpm / uv / Conventional Commits rules and messages. |
 | `locale/en.json`, `locale/zh.json` | `meta.title` / `meta.description` display metadata. |
 | `icon.svg` | Bundle icon (terminal glyph, 36×36 SVG). |
@@ -89,7 +89,7 @@ Set `enforceToolchain: false` on the executor row to disable all three checks wi
 
 ## Skill
 
-The bundle ships the `niubash` skill (same content as `niu skill install`, from the installed niu 1.5.6) in `skill/niubash/` — `SKILL.md` plus `references/`. The `niu-skill` row registers it at runtime with `ctx.skills.register()`; `resourceBase` is the `skill/niubash/` directory so its relative references resolve. The tool description tells the model to load the `niubash` skill for details. No system prompt section is registered by this bundle.
+The bundle pulls the `niubash` skill from the installed niu at activation: the `niu-skill` row runs `niu skill install --target dir:<%LOCALAPPDATA%>/dsh-niu/skill`, reads the refreshed `SKILL.md` + `references/` from there, and registers it with `ctx.skills.register()` (that directory is `resourceBase`, so relative references resolve). The skill follows the niu version — after upgrading niu, reload `include:niu-skill`. If the niu call fails, it falls back to the `skill/niubash/` snapshot. The tool description tells the model to load the `niubash` skill for details. No system prompt section is registered by this bundle.
 
 ## Install / update
 
@@ -99,4 +99,4 @@ Repository: https://github.com/CnsMaple/dsh-niu
 
 ## Version
 
-Bundle `0.6.1`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.
+Bundle `0.6.2`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.

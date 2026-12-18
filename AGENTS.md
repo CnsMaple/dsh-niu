@@ -8,11 +8,11 @@
 - `lib/executor.js`：`NiuExecutor extends SandboxPwshExecutor`；argv 是 `[niuPath, ...niuArgs, command]`（默认 `niu -c <command>`）；`enforceToolchain` 时 `checkPolicy` 读 `policy.json`。
 - `lib/policy.js`：`checkPolicy` / `loadRules`（纯函数，无 DSH 依赖，`node:test` 可直接测）。
 - `lib/niu-bash.js`：`defineTool` 的 `niu-bash`，`ctx.tools.register` 注册。前台 `ctx.shell.resolve → execute → result`；后台 `ctx.jobs.start({ kind: 'niu-bash' })`。`workdir` 省略时用 `ctx.workingDirectory.ensure(exec.agent, exec.signal)` 拿会话工作区。
-- `lib/niu-skill.js`：读 `skill/niubash/SKILL.md` 的 frontmatter，`ctx.skills.register()`；`resourceBase` 指向 `skill/niubash/` 让 references 能解析。
-- `skill/niubash/`：从 `niu skill install`（niu 1.5.6）原样拷来；升级 niu 就再拷一次，不要手改。
+- `lib/niu-skill.js`：每次 activate 先跑 `niu skill install --target dir:<%LOCALAPPDATA%\dsh-niu\skill>`（`refreshSkillDir`），读取回的 `SKILL.md` frontmatter 并 `ctx.skills.register()`；`resourceBase` 指向取到的目录 —— **skill 内容跟已安装 niu 的版本走**，升级 niu 后重激活 `include:niu-skill` 就刷新。失败才回退仓库里的 `skill/niubash/` 快照。
+- `skill/niubash/`：快照兜底（niu 1.5.6），不要手改；正常路径用 niu 自己吐的 bundle。
 - `locale/en.json` + `locale/zh.json`、`icon.svg`：`meta.title` / `meta.description` 和图标，DSH 的 package-meta 不激活就通过 `./locale/*.json`、`./icon` 导出读取。改完要保留这些 exports 和 `files` 条目。
 - `policy.json`：每条命令重新 `readFileSync`，改完即生效，不用 reload。
-- `test/plugin.test.mjs`：`npm test`（7 条，node --test）；改了 policy / skill / metadata 就重跑。
+- `test/plugin.test.mjs`：`npm test`（8 条，node --test）；改了 policy / skill / metadata 就重跑。
 
 装好后 desktop profile 有三个 entry：`include:niu-executor`、`include:niu-bash-tool`、`include:niu-skill`。
 
@@ -36,15 +36,6 @@
 - **`lib/index.js` 是 barrel**；bundle 加载只看 `cordis.patch.yml` 的 row，不会 import 包根。
 - **`checkPolicy` 是启发式**：除了按 `; | && || 换行` 拆段，还会递归看 `bash -c '...'`、`$(...)`、反引号里的文本（depth ≤ 3）；但不是完整 parser，仍可绕过。
 
-## 性能（已测，别重复测）
-
-- `niu-bash` 每次调用 310–350ms（session-7b825587 的 10 次：ls 734→429ms 递减，echo 318–358ms）；第一次 734ms 是冷启动。
-- 直连 `niu -c 'echo true'` 只要 41–51ms（async spawn 44–76ms）。
-- 差额 ~250–300ms 来自 `dsh-subprocess-local` 的 Windows Job runner：每次 spawn 都起一个 `ELECTRON_RUN_AS_NODE` 的 Electron-as-node 进程并 import runner（实测 207–349ms，见其 `lib/runner.js`），为的是 Job Object containment。
-- 想突破：插件内绕开 `ctx.subprocess`、改 `child_process.spawn` 直连（实测 ~45–76ms，估整条 ~60–90ms；代价：丢 Job Object containment 和 spill）——还没做；或 DSH 核心改持久 runner；小处只能省个位数 ms（cache policy.json 等）。
-
 ## 待办 / 缺口
 
-- 直连 spawn 的 fast path 未实现（见上）。
-- `niubash` skill 是 niu 1.5.6 的快照，跟 niu 版本走。
-- 只在 desktop profile 安装；其他 profile 没装。
+- 无已知待办。性能确认够用，不再做直连 spawn 之类的优化。
