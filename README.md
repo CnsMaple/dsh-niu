@@ -29,7 +29,7 @@ The model-facing tool is `niu-bash`; built-in `bash` and `pwsh` tools are disabl
 | `policy.json` | Editable pnpm / uv / Conventional Commits rules and messages. |
 | `locale/en.json`, `locale/zh.json` | `meta.title` / `meta.description` display metadata. |
 | `icon.svg` | Bundle icon (terminal glyph, 36×36 SVG). |
-| `test/plugin.test.mjs` | `npm test` — node:test suite for policy, skill parsing, metadata. |
+| `test/plugin.test.mjs`, `test/niu-tool-restrict.test.mjs` | `npm test` — node:test suites: policy, skill parsing, metadata; restrict/guard with a stub ctx. |
 | `README.md` | This document. |
 | `AGENTS.md` | Agent-facing maintenance notes: reload loop, dependency-resolution traps. |
 
@@ -41,7 +41,7 @@ Configured on the `niu-executor` row:
 | --- | --- | --- |
 | `niuPath` | installed `niu.exe` | Niubash executable; no download or bundling. |
 | `niuArgs` | `['-c']` | Argv prefix; the command is appended last. |
-| `sandbox` | `false` | Whether `ctx.sandbox` confines commands. Off means direct host execution. |
+| `sandbox` | `true` | Whether `ctx.sandbox` confines commands (default on; `danger-full-access` policy passes through, `workspace-write`/`read-only` confine via `ctx.sandbox.confine`). |
 | `enforceToolchain` | `true` | Enable policy checks before spawning. |
 | `policyPath` | `./policy.json` | Path to the rule file; absolute or relative to the bundle root. |
 
@@ -100,4 +100,4 @@ Repository: https://github.com/CnsMaple/dsh-niu
 
 ## Version
 
-Bundle `0.6.4`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.
+Bundle `0.6.5`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.

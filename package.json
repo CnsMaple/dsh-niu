@@ -1,6 +1,6 @@
 {
   "name": "dsh-niu",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "description": "Niubash-only DSH bundle: niu shell executor plus a self-describing niu-bash tool",
   "license": "MIT",
   "type": "module",
@@ -63,6 +63,6 @@
     }
   },
   "scripts": {
-    "test": "node --test test/plugin.test.mjs"
+    "test": "node --test test/plugin.test.mjs test/niu-tool-restrict.test.mjs"
   }
 }

@@ -12,17 +12,17 @@
 - `skill/niubash/`：快照兜底（niu 1.5.6），不要手改；正常路径用 niu 自己吐的 bundle。
 - `locale/en.json` + `locale/zh.json`、`icon.svg`：`meta.title` / `meta.description` 和图标，DSH 的 package-meta 不激活就通过 `./locale/*.json`、`./icon` 导出读取。改完要保留这些 exports 和 `files` 条目。
 - `policy.json`：每条命令重新 `readFileSync`，改完即生效，不用 reload。
-- `test/plugin.test.mjs`：`npm test`（8 条，node --test）；改了 policy / skill / metadata 就重跑。
+- `test/*.test.mjs`：`npm test`（10 条，node --test）：`plugin.test.mjs` 覆 policy/skill/metadata，`niu-tool-restrict.test.mjs` 用假 ctx 覆 restrict/guard。改对应文件就重跑。
 
 装好后 desktop profile 有四个 entry：`include:niu-executor`、`include:niu-bash-tool`、`include:niu-skill`、`include:niu-tool-restrict`。
 
 ## 改完要走的闭环（做完才算完）
 
-1. 改完先跑 `npm test`（`node --test test/plugin.test.mjs`）。
+1. 改完先跑 `npm test`。
 2. 只改 `lib/*.js` → `plugin_manager({ action: 'set_plugin', target: 'include:<id>', enabled: true })` 重新 import。返回 `changed:false` 时先 `enabled:false` 再 `enabled:true`。
 3. 改 `cordis.patch.yml`（加/删 row）→ `plugin_manager({ action: 'set_bundle', target: 'dsh-niu', enabled: true })`，新 row 才会出现。
 4. 换过 shell provider 后，`include:permission` 可能停在 failed 并报 “does not confine (no sandboxMode)”。把它 `enabled:false → true` 一次即可恢复。
-5. 验收：`plugin_manager list_plugins` 里三个 niu entry 的 `fiberPhase === 'active'`、所有 enabled entry 无 failed；`run_code` 里 `await tools['niu-bash']({ description: 'smoke', command: 'echo ok; pwd; echo $BASH_VERSION' })` 得 `exitCode:0`、`cwd:D:\czy_temp`、`BASH=5.3.20(1)-release`，结果 `sandbox:{mode:'danger-full-access',denied:false,enforcement:'none'}`。
+5. 验收：`plugin_manager list_plugins` 里四个 niu entry 的 `fiberPhase === 'active'`、所有 enabled entry 无 failed；`run_code` 里 `await tools['niu-bash']({ description: 'smoke', command: 'echo ok; pwd; echo $BASH_VERSION' })` 得 `exitCode:0`、`cwd:D:\czy_temp`、`BASH=5.3.20(1)-release`，结果 `sandbox:{mode:'danger-full-access',denied:false,enforcement:'none'}`。
 
 ## 坑（都踩过）
 
@@ -30,8 +30,8 @@
 - **不许 override `sandboxMode`**：`SandboxPwshExecutor` 的 `get sandboxMode()` 返回 `this.mode`（来自 `ctx.sandboxPolicy.defaultMode`）。写回 undefined 会让 `@deepseek-ai/dsh-permission-presets` 在 activate 时抛 “the mounted bash executor does not confine (no sandboxMode)”。
 - **不要 override `confine`**（它是 base 的 TS private）。base 的 `confine` 用 `this.argv(spec)`，我们 override `argv`/`niuArgv` 就够了；`sandbox:true` 走 `super.execute`。
 - **注入了哪些服务**：`NiuExecutor.inject` 继承 `['subprocess','sandbox','sandboxPolicy']`——即使 `sandbox:false` 也要求它们在场。`niu-bash-tool` 是 `['tools','shell','jobs','workingDirectory']`，`niu-skill` 是 `['skills']`，`niu-tool-restrict` 是 `['agents','tools']`。
-- **配置 schema 是原生 schemastery**：`lib/executor.js` 的 `Config = z.object(...)` 逐字复刻 PwshLocalExecutor.Config 的 7 个字段（含 `.volatile()`/default），再加 5 个 niu 字段（`niuPath` string、`niuArgs` string[] 默认 `['-c']`、`sandbox` 默认 false、`enforceToolchain` 默认 true、`policyPath` 默认 `'./policy.json'`，都带 `.description(...)`）。`static Config = Config`；有 `dict`，`Config.listConfigs` 能看到字段列表/标签。
-- **`sandbox:false` 的路径**：`execute` 走 `this.executeArgv(spec, this.niuArgv(spec.command))`，结果固定 `sandbox:{mode:'danger-full-access', denied:false, enforcement:'none'}`（不再冒用 `policy.mode`）。
+- **配置 schema 是原生 schemastery**：`lib/executor.js` 的 `Config = z.object(...)` 逐字复刻 PwshLocalExecutor.Config 的 7 个字段（含 `.volatile()`/default），再加 5 个 niu 字段（`niuPath` string、`niuArgs` string[] 默认 `['-c']`、`sandbox` 默认 true、`enforceToolchain` 默认 true、`policyPath` 默认 `'./policy.json'`，都带 `.description(...)`）。`static Config = Config`；有 `dict`，`Config.listConfigs` 能看到字段列表/标签。
+- **`sandbox` 默认 true（已实测）**：`execute` 走 `super.execute(spec)` → `SandboxPwshExecutor.execute`。当前 profile 的 sandboxPolicy 是 `danger-full-access` → 再走 `super.execute`，结果 `sandbox:{mode:'danger-full-access',denied:false}`；把 policy 设成 `workspace-write`（我临时 probe 过 `ctx.sandboxPolicy.resolve({mode:'workspace-write'})`）会经 `this.confine`=`ctx.sandbox.confine(this.argv(spec),...)`，得 `{mode:'workspace-write',denied:false,enforcement:'partial'}`。`sandbox:false` 仍保留：走 `executeArgv`，结果 `enforcement:'none'`。
 - **`get program()`** 返回 `{ dialect: 'bash', executable: this.niuOptions.exe }`，能力声明才是 bash/niu。
 - **`lib/index.js` 是 barrel**；bundle 加载只看 `cordis.patch.yml` 的 row，不会 import 包根。
 - **ptc agent preset 自带 tool-pwsh**：`@deepseek-ai/dsh-sdk-preset` 的 `ptc.patch.yml` 在 `preset-ptc.config.plugins` 里塞了 `@deepseek-ai/dsh-tool-pwsh`（win32 启用）和一个 win32 禁用的 tool-bash。这是 preset 嵌套的 row，顶层 cordis.patch 的 `- id: tool-pwsh disabled:true` 管不到；新会话（agentPreset: ptc）的 tool list 就同时出现 `pwsh` 和 `niu-bash`。照抄 fastsh 的解法：`lib/niu-tool-restrict.js` 遍历 `ctx.agents.list()`，并对 `agent/created` / `agent/disposed` 事件 `agent.ctx.tools.restrict({ deny: ['pwsh','bash'] })` 做 mask；再用 `ctx.tools.guard`（name==='pwsh'||'bash' → 一句提示）兜底。验过：`Object.keys(tools)` 里没有 pwsh/bash 了。

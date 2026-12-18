@@ -13,7 +13,7 @@
       name: './lib/executor.js'
       config:
         niuArgs: ['-c']
-        sandbox: false
+        sandbox: true
         enforceToolchain: true
         policyPath: './policy.json'
 - insert:
