@@ -13,7 +13,7 @@ A Niubash-only DeepSeek Harness bundle. Unlike the earlier `ctx.shell`-only vers
 - Pulls niu's own `niubash` skill out of the installed niu at activation (`niu skill install --target dir:<LOCALAPPDATA>/dsh-niu/skill`) and registers it via `ctx.skills.register()` (`niu-skill` row, injects `skills`). It follows the niu version; `skill/niubash/` is only a fallback snapshot.
 - Ships display metadata (`locale/en.json`, `locale/zh.json` → `meta.title` / `meta.description`) and `icon.svg` through the `./locale/*.json` and `./icon` exports.
 
-The model-facing tool is `niu-bash`; built-in `bash` and `pwsh` tools are disabled.
+The model-facing tool is `niu-bash`; built-in `bash` and `pwsh` tools are disabled. The ptc agent preset mounts its own nested `tool-pwsh`; `niu-tool-restrict` masks `pwsh`/`bash` per agent (ctx.agents + `agent.ctx.tools.restrict`) and guards calls.
 
 ## Files
 
@@ -24,6 +24,7 @@ The model-facing tool is `niu-bash`; built-in `bash` and `pwsh` tools are disabl
 | `lib/policy.js` | `checkPolicy` / `loadRules` (pure, node:test-able): npm→pnpm, pip→uv, Conventional Commits. |
 | `lib/niu-bash.js` | Registered `niu-bash` tool with schema, description, foreground/background execution. |
 | `lib/niu-skill.js` | Refreshes the skill from the installed niu (`niu skill install` → `%LOCALAPPDATA%\dsh-niu\skill`) and registers it via `ctx.skills.register()`; falls back to `skill/niubash/`. |
+| `lib/niu-tool-restrict.js` | Masks the preset's nested `pwsh`/`bash` tools per agent (`agent.ctx.tools.restrict`) and adds a `ctx.tools.guard` backstop. |
 | `skill/niubash/` | Fallback snapshot of the niubash skill (SKILL.md + references) from niu 1.5.6. |
 | `policy.json` | Editable pnpm / uv / Conventional Commits rules and messages. |
 | `locale/en.json`, `locale/zh.json` | `meta.title` / `meta.description` display metadata. |
@@ -99,4 +100,4 @@ Repository: https://github.com/CnsMaple/dsh-niu
 
 ## Version
 
-Bundle `0.6.3`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.
+Bundle `0.6.4`; requires DSH `^0.3.0-rc.4` (`engines.dsh`); target Niubash uses the installed `niu.exe`.

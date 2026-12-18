@@ -4,7 +4,7 @@
 
 ## 地图
 
-- `cordis.patch.yml` 有 3 个 insert 行：`niu-executor`（`lib/executor.js`，`ctx.shell` 的 provider）、`niu-bash-tool`（`lib/niu-bash.js`，模型工具 `niu-bash`）、`niu-skill`（`lib/niu-skill.js`，内嵌 `niubash` skill）。同 patch 还禁用 `bash-sandbox` / `pwsh-sandbox` / `tool-bash` / `tool-pwsh`，启用 `tool-jobs`。
+- `cordis.patch.yml` 有 4 个 insert 行：`niu-executor`（`lib/executor.js`，`ctx.shell` 的 provider）、`niu-bash-tool`（`lib/niu-bash.js`，模型工具 `niu-bash`）、`niu-skill`（`lib/niu-skill.js`，内嵌 `niubash` skill）、`niu-tool-restrict`（`lib/niu-tool-restrict.js`，按 agent 遮 `pwsh`/`bash`）。同 patch 还禁用 `bash-sandbox` / `pwsh-sandbox` / `tool-bash` / `tool-pwsh`，启用 `tool-jobs`。
 - `lib/executor.js`：`NiuExecutor extends SandboxPwshExecutor`；argv 是 `[niuPath, ...niuArgs, command]`（默认 `niu -c <command>`）；`enforceToolchain` 时 `checkPolicy` 读 `policy.json`。
 - `lib/policy.js`：`checkPolicy` / `loadRules`（纯函数，无 DSH 依赖，`node:test` 可直接测）。
 - `lib/niu-bash.js`：`defineTool` 的 `niu-bash`，`ctx.tools.register` 注册。前台 `ctx.shell.resolve → execute → result`；后台 `ctx.jobs.start({ kind: 'niu-bash' })`。`workdir` 省略时用 `ctx.workingDirectory.ensure(exec.agent, exec.signal)` 拿会话工作区。
@@ -14,7 +14,7 @@
 - `policy.json`：每条命令重新 `readFileSync`，改完即生效，不用 reload。
 - `test/plugin.test.mjs`：`npm test`（8 条，node --test）；改了 policy / skill / metadata 就重跑。
 
-装好后 desktop profile 有三个 entry：`include:niu-executor`、`include:niu-bash-tool`、`include:niu-skill`。
+装好后 desktop profile 有四个 entry：`include:niu-executor`、`include:niu-bash-tool`、`include:niu-skill`、`include:niu-tool-restrict`。
 
 ## 改完要走的闭环（做完才算完）
 
@@ -29,11 +29,12 @@
 - **依赖解析**：profile 安装的插件要 import 一个包，得把它写进 `peerDependencies`（DSH 的 runtime resolver 按 profile 的声明放行）。现在 peers 有 `@deepseek-ai/dsh-tools`、`@deepseek-ai/dsh-pwsh-sandbox`、`@deepseek-ai/dsh-shell`、`@deepseek-ai/dsh-jobs`、`@deepseek-ai/schemastery`。没声明的 `@deepseek-ai/dsh-llm` 会 `ERR_MODULE_NOT_FOUND`（所以别 import HarnessError，普通 Error 即可）。新增 import 前先把它加进 peerDependencies。
 - **不许 override `sandboxMode`**：`SandboxPwshExecutor` 的 `get sandboxMode()` 返回 `this.mode`（来自 `ctx.sandboxPolicy.defaultMode`）。写回 undefined 会让 `@deepseek-ai/dsh-permission-presets` 在 activate 时抛 “the mounted bash executor does not confine (no sandboxMode)”。
 - **不要 override `confine`**（它是 base 的 TS private）。base 的 `confine` 用 `this.argv(spec)`，我们 override `argv`/`niuArgv` 就够了；`sandbox:true` 走 `super.execute`。
-- **注入了哪些服务**：`NiuExecutor.inject` 继承 `['subprocess','sandbox','sandboxPolicy']`——即使 `sandbox:false` 也要求它们在场。`niu-bash-tool` 是 `['tools','shell','jobs','workingDirectory']`，`niu-skill` 是 `['skills']`。
+- **注入了哪些服务**：`NiuExecutor.inject` 继承 `['subprocess','sandbox','sandboxPolicy']`——即使 `sandbox:false` 也要求它们在场。`niu-bash-tool` 是 `['tools','shell','jobs','workingDirectory']`，`niu-skill` 是 `['skills']`，`niu-tool-restrict` 是 `['agents','tools']`。
 - **配置 schema 是原生 schemastery**：`lib/executor.js` 的 `Config = z.object(...)` 逐字复刻 PwshLocalExecutor.Config 的 7 个字段（含 `.volatile()`/default），再加 5 个 niu 字段（`niuPath` string、`niuArgs` string[] 默认 `['-c']`、`sandbox` 默认 false、`enforceToolchain` 默认 true、`policyPath` 默认 `'./policy.json'`，都带 `.description(...)`）。`static Config = Config`；有 `dict`，`Config.listConfigs` 能看到字段列表/标签。
 - **`sandbox:false` 的路径**：`execute` 走 `this.executeArgv(spec, this.niuArgv(spec.command))`，结果固定 `sandbox:{mode:'danger-full-access', denied:false, enforcement:'none'}`（不再冒用 `policy.mode`）。
 - **`get program()`** 返回 `{ dialect: 'bash', executable: this.niuOptions.exe }`，能力声明才是 bash/niu。
 - **`lib/index.js` 是 barrel**；bundle 加载只看 `cordis.patch.yml` 的 row，不会 import 包根。
+- **ptc agent preset 自带 tool-pwsh**：`@deepseek-ai/dsh-sdk-preset` 的 `ptc.patch.yml` 在 `preset-ptc.config.plugins` 里塞了 `@deepseek-ai/dsh-tool-pwsh`（win32 启用）和一个 win32 禁用的 tool-bash。这是 preset 嵌套的 row，顶层 cordis.patch 的 `- id: tool-pwsh disabled:true` 管不到；新会话（agentPreset: ptc）的 tool list 就同时出现 `pwsh` 和 `niu-bash`。照抄 fastsh 的解法：`lib/niu-tool-restrict.js` 遍历 `ctx.agents.list()`，并对 `agent/created` / `agent/disposed` 事件 `agent.ctx.tools.restrict({ deny: ['pwsh','bash'] })` 做 mask；再用 `ctx.tools.guard`（name==='pwsh'||'bash' → 一句提示）兜底。验过：`Object.keys(tools)` 里没有 pwsh/bash 了。
 - **`checkPolicy` 是启发式**：除了按 `; | && || 换行` 拆段，还会递归看 `bash -c '...'`、`$(...)`、反引号里的文本（depth ≤ 3）；但不是完整 parser，仍可绕过。
 
 ## 待办 / 缺口

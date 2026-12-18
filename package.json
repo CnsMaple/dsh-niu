@@ -1,6 +1,6 @@
 {
   "name": "dsh-niu",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "Niubash-only DSH bundle: niu shell executor plus a self-describing niu-bash tool",
   "license": "MIT",
   "type": "module",

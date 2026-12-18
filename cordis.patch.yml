@@ -26,3 +26,6 @@
 - insert:
     - id: niu-skill
       name: './lib/niu-skill.js'
+- insert:
+    - id: niu-tool-restrict
+      name: './lib/niu-tool-restrict.js'
