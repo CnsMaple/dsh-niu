@@ -23,3 +23,6 @@
         enableRunInBackground: true
         outputLimitBytes: 64000
         allowParallel: false
+- insert:
+    - id: niu-skill
+      name: './lib/niu-skill.js'

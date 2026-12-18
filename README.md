@@ -8,7 +8,7 @@ A Niubash-only DeepSeek Harness bundle. Unlike the earlier `ctx.shell`-only vers
 - Enables `tool-jobs` so background tasks appear in DSH's job UI.
 - Inserts `niu-executor` as the single `ctx.shell` provider: every command runs as `niu -c <command>`.
 - Inserts `niu-bash` via `ctx.tools.register(defineTool(...))` with no `guidance` section.
-- Loads the installed `niubash` skill when the model needs command inventory, path rules, WPM, or rc/plugin details.
+- Bundles niu's own `niubash` skill (the `niu skill install` bundle) under `skill/niubash/` and registers it at runtime via `ctx.skills.register()` (`niu-skill` row, injects `skills`).
 
 The model-facing tool is `niu-bash`; built-in `bash` and `pwsh` tools are disabled.
 
@@ -19,6 +19,8 @@ The model-facing tool is `niu-bash`; built-in `bash` and `pwsh` tools are disabl
 | `cordis.patch.yml` | Disables first-party shell tools/providers, inserts the executor and custom tool. |
 | `lib/executor.js` | `ctx.shell` provider that executes `niu -c <command>`. |
 | `lib/niu-bash.js` | Registered `niu-bash` tool with schema, description, foreground/background execution. |
+| `lib/niu-skill.js` | Registers the bundled `niubash` skill from `skill/niubash/SKILL.md` via `ctx.skills.register()`. |
+| `skill/niubash/` | The niubash skill bundle (SKILL.md + references) from `niu skill install`. |
 | `policy.json` | Editable pnpm / uv / Conventional Commits rules and messages. |
 | `README.md` | This document. |
 
@@ -79,7 +81,7 @@ Set `enforceToolchain: false` on the executor row to disable all three checks wi
 
 ## Skill
 
-The tool description tells the model to load the `niubash` skill for details. No system prompt section is registered by this bundle.
+The bundle ships the `niubash` skill (same content as `niu skill install`, from the installed niu 1.5.6) in `skill/niubash/` — `SKILL.md` plus `references/`. The `niu-skill` row registers it at runtime with `ctx.skills.register()`; `resourceBase` is the `skill/niubash/` directory so its relative references resolve. The tool description tells the model to load the `niubash` skill for details. No system prompt section is registered by this bundle.
 
 ## Install / update
 
